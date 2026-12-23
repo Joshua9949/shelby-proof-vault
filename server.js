@@ -148,9 +148,11 @@ export function createApp(env = process.env, store = makeStore(env)) {
             "Privacy: anyone with this report's share link can read it until the link expires.",
             "", "Built by Joshua.", "",
           ].join("\n");
+          // Shelby beta rejects S3 user metadata (HTTP 400, verified live
+          // 2026-12-23), so reports carry no metadata; the masked address
+          // lives in the report body and listings mask any address in keys.
           const saved = await store.put(key, Buffer.from(md, "utf8"),
-            "text/markdown; charset=utf-8",
-            address ? { address_masked: maskAddress(address) } : {});
+            "text/markdown", {});
           return sendJson(res, 201, { ok: true, mode, file: present(saved) });
         }
 
