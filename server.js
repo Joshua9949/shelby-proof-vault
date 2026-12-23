@@ -199,9 +199,12 @@ export function createApp(env = process.env, store = makeStore(env)) {
       }
       return fail(res, 404, "not found");
     } catch (e) {
+      // Surface the upstream (Shelby S3) error name/status — never secrets.
+      const upstream = e?.$metadata?.httpStatusCode;
+      console.error("api error:", e?.name ?? "Error", upstream ?? "", e?.message ?? "");
       return fail(res, e.status ?? 500,
         e.status === 413 ? `file too large (${MAX_UPLOAD / 1024 / 1024} MB max per upload for now)`
-                         : "server error");
+                         : `server error: ${e?.name ?? "Error"}${upstream ? ` (Shelby HTTP ${upstream})` : ""} — ${String(e?.message ?? "").slice(0, 200)}`);
     }
   });
 }
