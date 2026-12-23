@@ -206,10 +206,14 @@ export function createApp(env = process.env, store = makeStore(env)) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) || process.env.VERCEL) {
-  loadDotEnv();
+// Vercel's Node detection requires the entry module to default-export a
+// function or http server; locally we listen on PORT instead.
+loadDotEnv();
+const app = createApp(process.env);
+export default app;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 8787);
-  const app = createApp(process.env);
   app.listen(port, () => {
     const mode = shelbyConfigured(process.env) ? "shelby" : "demo";
     console.log(`Shelby Proof Vault listening on http://localhost:${port} (mode: ${mode})`);
