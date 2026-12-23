@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joshua Proof Vault + Claim Rescue Evidence Locker</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--ink:#e6edf3;--muted:#9aa7b4;--accent:#f0883e;--accent2:#2ea043;--bad:#f85149}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(24px,5vw,36px);margin:8px 0 4px}.sub{color:var(--muted);margin:0 0 16px}
+.banner{border:1px solid var(--accent);background:#2a1c0e;color:#ffd8b0;border-radius:10px;padding:12px 14px;margin:14px 0;display:none}
+.banner.show{display:block}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs button,.btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;font:inherit}
+.tabs button.active{border-color:var(--accent);color:var(--accent);font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+.btn.small{padding:5px 11px;font-size:13px}.btn.danger{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.proj{cursor:pointer}.proj.selected{border-color:var(--accent)}
+.proj h3{margin:0 0 6px;font-size:16px}.proj p{color:var(--muted);font-size:14px;margin:0 0 8px}
+.proj a{color:var(--accent);font-size:13px;margin-right:10px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;background:#0d1117;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:160px}
+.file{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.file .meta{flex:1;min-width:200px;word-break:break-all}.file .meta small{color:var(--muted);display:block}
+.msg{min-height:22px;color:var(--accent2);font-size:14px}.msg.err{color:var(--bad)}
+footer{color:var(--muted);font-size:13px;margin-top:28px}
+.hidden{display:none}
+</style></head><body><div class="wrap">
+<h1>Joshua Proof Vault</h1>
+<p class="sub">+ Claim Rescue Evidence Locker — one file store on Shelby's S3-compatible beta. Upload real proofs and scan reports, share expiring read-only links, keep the same bucket as you ship.</p>
+<div id="demoBanner" class="banner"><strong>DEMO mode.</strong> Files live in server memory only and vanish on restart — nothing is on Shelby yet. Demo admin token: <code>demo-admin</code>. Real mode starts when Joshua sets the Shelby bucket + key in server env.</div>
+
+<div class="card"><div class="row">
+<div><label for="token">Admin token (stays in this tab, never sent anywhere else)</label>
+<input id="token" type="password" autocomplete="off" placeholder="ADMIN_TOKEN"></div>
+<div><label for="expiry">Share link expiry</label>
+<select id="expiry"><option value="3600">1 hour</option><option value="86400">24 hours</option><option value="604800">7 days (Shelby max)</option></select></div>
+</div><p id="msg" class="msg" aria-live="polite"></p></div>
+
+<div class="tabs">
+<button id="tabProofs" class="active" type="button">Proof Vault</button>
+<button id="tabClaim" type="button">Claim Rescue Evidence Locker</button>
+</div>
+
+<section id="wingProofs">
+<div id="projects" class="grid"></div>
+<div class="card"><h3 style="margin-top:0">Upload a proof file</h3>
+<p class="sub" id="selectedProject">Pick a project card above.</p>
+<label for="proofFile">File (screenshots, receipts, exports — 25 MB max)</label>
+<input id="proofFile" type="file">
+<p><button class="btn primary" id="uploadProof" type="button">Upload to Proof Vault</button>
+<button class="btn" id="shareFolder" type="button">Share project folder</button></p>
+<div id="proofFiles"></div></div>
+</section>
+
+<section id="wingClaim" class="hidden">
+<div class="card"><h3 style="margin-top:0">Create a scan report</h3>
+<p class="sub">Read-only evidence only — no wallet connect, no signing, ever. A share link is bearer access: anyone with it can read the report until it expires, so share carefully.</p>
+<label for="rTitle">Title</label><input id="rTitle" placeholder="e.g. Weekly rescue scan">
+<label for="rAddress">Address scanned (optional; masked in listings)</label><input id="rAddress" placeholder="0x…">
+<label for="rFindings">Findings</label><textarea id="rFindings" rows="6" placeholder="What the scan found, claim links verified, amounts…"></textarea>
+<p><button class="btn primary" id="createReport" type="button">Save report to locker</button></p></div>
+<div class="card"><h3 style="margin-top:0">Upload a report file</h3>
+<label for="claimFile">File (PDF, JSON, Markdown…)</label><input id="claimFile" type="file">
+<p><button class="btn primary" id="uploadClaim" type="button">Upload report file</button></p>
+<div id="claimFiles"></div></div>
+</section>
+
+<footer>Share links are read-only and expire (max 7 days on Shelby). Uploads go through this server only; the Shelby secret never reaches the browser.<br>Built by Joshua.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let mode="demo", selected=null, projects=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function msg(t,err){$("msg").textContent=t;$("msg").className="msg"+(err?" err":"");}
+function headers(extra={}){return{authorization:"Bearer "+$("token").value.trim(),...extra};}
+async function api(path,opts={}){const r=await fetch(path,{...opts,headers:headers(opts.headers||{})});
+  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data;}
+function fmtSize(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(1)+" MB";}
+async function copyLink(url){try{await navigator.clipboard.writeText(url);msg("Share link copied: "+url);}catch{msg("Copy this link: "+url);}}
+function fileRow(f){
+  const div=document.createElement("div");div.className="file";
+  div.innerHTML=`<div class="meta">${esc(f.displayKey||f.key)}<small>${fmtSize(f.size)} · ${esc((f.lastModified||"").slice(0,19).replace("T"," "))}${f.metadata&&f.metadata.address_masked?" · "+esc(f.metadata.address_masked):""}</small></div>`;
+  const mk=(label,fn,cls="")=>{const b=document.createElement("button");b.className="btn small "+cls;b.textContent=label;b.onclick=fn;div.appendChild(b);};
+  mk("Share",async()=>{try{const d=await api(`/api/link?key=${encodeURIComponent(f.key)}&expiresIn=${$("expiry").value}`);copyLink(d.url);}catch(e){msg(e.message,true);}});
+  mk("Download",async()=>{try{const d=await api(`/api/link?key=${encodeURIComponent(f.key)}&expiresIn=${$("expiry").value}&download=1`);window.open(d.url,"_blank","noopener");}catch(e){msg(e.message,true);}});
+  mk("Delete",async()=>{if(!confirm("Delete "+(f.displayKey||f.key)+"?"))return;
+    try{await api(`/api/file?key=${encodeURIComponent(f.key)}`,{method:"DELETE"});msg("Deleted.");refresh();}catch(e){msg(e.message,true);}},"danger");
+  return div;
+}
+async function listInto(el,prefix){
+  try{const d=await api(`/api/list?prefix=${encodeURIComponent(prefix)}`);
+    el.innerHTML=d.files.length?"":"<p class='sub'>No files yet.</p>";
+    d.files.forEach(f=>el.appendChild(fileRow(f)));
+  }catch(e){el.innerHTML="";msg(e.message,true);}
+}
+function refresh(){
+  if(selected)listInto($("proofFiles"),`proofs/${selected}/`);
+  listInto($("claimFiles"),"claim-rescue/reports/");
+}
+async function upload(input,path){
+  const file=input.files[0];if(!file)return msg("Pick a file first.",true);
+  try{const d=await api(path,{method:"POST",headers:{"x-filename":file.name,"content-type":file.type||"application/octet-stream"},body:file});
+    msg("Uploaded: "+(d.file.displayKey||d.file.key)+(mode==="demo"?" (demo — memory only)":""));input.value="";refresh();
+  }catch(e){msg(e.message,true);}
+}
+$("uploadProof").onclick=()=>{if(!selected)return msg("Pick a project card first.",true);
+  upload($("proofFile"),`/api/upload?wing=proofs&project=${encodeURIComponent(selected)}`);};
+$("uploadClaim").onclick=()=>upload($("claimFile"),"/api/upload?wing=claim");
+$("shareFolder").onclick=async()=>{if(!selected)return msg("Pick a project card first.",true);
+  try{const d=await api(`/api/share?folder=${encodeURIComponent("proofs/"+selected+"/")}&expiresIn=${$("expiry").value}`);copyLink(d.url);}catch(e){msg(e.message,true);}};
+$("createReport").onclick=async()=>{
+  try{const d=await api("/api/report",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({title:$("rTitle").value,address:$("rAddress").value,findings:$("rFindings").value})});
+    msg("Report saved: "+(d.file.displayKey||d.file.key));$("rTitle").value=$("rAddress").value=$("rFindings").value="";refresh();
+  }catch(e){msg(e.message,true);}};
+$("tabProofs").onclick=()=>{$("wingProofs").classList.remove("hidden");$("wingClaim").classList.add("hidden");
+  $("tabProofs").classList.add("active");$("tabClaim").classList.remove("active");refresh();};
+$("tabClaim").onclick=()=>{$("wingClaim").classList.remove("hidden");$("wingProofs").classList.add("hidden");
+  $("tabClaim").classList.add("active");$("tabProofs").classList.remove("active");refresh();};
+$("token").addEventListener("change",refresh);
+(async()=>{
+  const h=await (await fetch("/health")).json();mode=h.mode;
+  if(mode==="demo"){$("demoBanner").classList.add("show");$("token").value="demo-admin";}
+  const d=await (await fetch("/api/projects")).json();projects=d.projects;
+  const grid=$("projects");
+  projects.forEach(p=>{
+    const card=document.createElement("div");card.className="card proj";
+    card.innerHTML=`<h3>${esc(p.name)}</h3><p>${esc(p.proof)}</p>`+
+      p.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
+    card.onclick=e=>{if(e.target.tagName==="A")return;selected=p.slug;
+      document.querySelectorAll(".proj").forEach(c=>c.classList.remove("selected"));
+      card.classList.add("selected");$("selectedProject").textContent="Selected: "+p.name+" (proofs/"+p.slug+"/)";refresh();};
+    grid.appendChild(card);
+  });
+  if(projects[0])grid.children[0].click();
+  refresh();
+})();
+</script></body></html>
