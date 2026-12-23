@@ -53,7 +53,7 @@ test("admin auth rules", () => {
 
 test("address masking", () => {
   assert.equal(maskAddress("claim-rescue/reports/0x1234567890abcdef1234567890abcdef12345678.md"),
-    "claim-rescue/reports/0x1234…5678.md");
+    "claim-rescue/reports/0x1234...5678.md");
 });
 
 // ---- demo end-to-end over HTTP (no network beyond loopback) ----
@@ -135,7 +135,7 @@ test("claim report create + masked listing + folder share", async () => {
   assert.equal(r.status, 201);
   const d = await r.json();
   assert.match(d.file.key, /^claim-rescue\/reports\/\d{4}-\d{2}-\d{2}-weekly-scan\.md$/);
-  assert.equal(d.file.metadata.address_masked, "0x1234…5678");
+  assert.equal(d.file.metadata.address_masked, "0x1234...5678");
 
   const list = await (await fetch(`${base}/api/list?prefix=claim-rescue/reports/`,
     { headers: auth })).json();
