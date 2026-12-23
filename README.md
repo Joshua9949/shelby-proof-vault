@@ -107,16 +107,19 @@ prefixes get 403.
   them; `/health` exposes only mode + whether a bucket is configured.
 - Admin auth is timing-safe; in Shelby mode without `ADMIN_TOKEN` the API
   returns 503 rather than running open.
-- Uploads capped at 25 MB (single `PutObject`; multipart for larger files
-  is a later step — Shelby parts are ≥10 MiB).
+- Uploads capped at 4 MB on Vercel (function request-body limit is
+  4.5 MB) and 25 MB elsewhere (single `PutObject`; multipart for larger
+  files is a later step — Shelby parts are ≥10 MiB). Share-link downloads
+  come straight from Shelby and are not capped by the host.
 - Report listings mask wallet addresses; the report file itself contains
   the address only if Joshua chose to include it.
 
 ## Next steps
 
 1. Joshua: free-trial signup + console bucket/key (above).
-2. Deploy to a free host with env vars set server-side (needs Joshua's
-   approval), upload real proofs, phone download test.
+2. Deployed on Vercel Hobby (Render demanded a card even for its free
+   tier, so we switched — Joshua's call, 2026-12-23). Env vars set
+   server-side by Joshua; then upload real proofs, phone download test.
 3. Keep using the same bucket; add each new project as it ships.
 4. Only after real usage hits a real gap: pick a shelby-skills issue
    (e.g. #9 benchmarking) or file real bugs in shelby/feedback.

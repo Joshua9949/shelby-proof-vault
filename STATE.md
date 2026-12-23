@@ -3,7 +3,11 @@
 Updated 2026-12-23. $0 spent. Joshua signed up for the Shelby free trial
 (10 GiB storage, 10 GiB transfer/30 days, no card), bucket
 my-first-shelby-bucket created, access key created by him (secret never
-shared). Repo publish + Render free deploy approved by Joshua 2026-12-23.
+shared). Repo published 2026-12-23: https://github.com/Joshua9949/shelby-proof-vault
+(public, 13 files). Render demanded a card even for the free tier —
+stopped, nothing charged; Joshua switched the deploy to Vercel (no card)
+2026-12-23. Server adapted: listens when VERCEL env present
+(zero-config Node server detection), upload cap 4 MB on Vercel.
 No credentials anywhere in this folder.
 
 ## Built (~/workspace/shelby-proof-vault/)
@@ -45,9 +49,9 @@ No credentials anywhere in this folder.
 - Demo folder share is a labelled listing page, not Shelby's cookie flow.
 
 ## Remaining — in order
-1. Publish repo + deploy on Render free (approved 2026-12-23).
-2. Joshua pastes SHELBY_ACCESS_KEY_ID / SHELBY_SECRET_ACCESS_KEY /
-   ADMIN_TOKEN into Render env himself (bucket preset in render.yaml) —
+1. Deploy on Vercel Hobby from the GitHub repo (approved 2026-12-23).
+2. Joshua pastes SHELBY_BUCKET / SHELBY_ACCESS_KEY_ID /
+   SHELBY_SECRET_ACCESS_KEY / ADMIN_TOKEN into Vercel env himself —
    secret never in chat/frontend/memory/repo.
 3. Upload real proofs, phone download + share-link test, confirm files
    served from Shelby.

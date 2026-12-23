@@ -17,7 +17,9 @@ import {
 import { makeStore, shelbyConfigured } from "./lib/store.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MAX_UPLOAD = 25 * 1024 * 1024; // single PutObject; multipart not yet wired
+// Vercel functions cap request bodies at 4.5 MB; elsewhere allow 25 MB
+// (single PutObject; multipart not yet wired).
+const MAX_UPLOAD = (process.env.VERCEL ? 4 : 25) * 1024 * 1024;
 
 function loadDotEnv() {
   const path = join(HERE, ".env");
@@ -198,13 +200,13 @@ export function createApp(env = process.env, store = makeStore(env)) {
       return fail(res, 404, "not found");
     } catch (e) {
       return fail(res, e.status ?? 500,
-        e.status === 413 ? "file too large (25 MB max per upload for now)"
+        e.status === 413 ? `file too large (${MAX_UPLOAD / 1024 / 1024} MB max per upload for now)`
                          : "server error");
     }
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url) || process.env.VERCEL) {
   loadDotEnv();
   const port = Number(process.env.PORT ?? 8787);
   const app = createApp(process.env);
