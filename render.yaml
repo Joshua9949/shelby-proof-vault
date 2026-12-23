@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: shelby-proof-vault
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SHELBY_BUCKET
+        value: my-first-shelby-bucket
+      - key: SHELBY_ACCESS_KEY_ID
+        sync: false
+      - key: SHELBY_SECRET_ACCESS_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false

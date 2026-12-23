@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1159.0",
+    "@aws-sdk/s3-request-presigner": "^3.1159.0",
+    "@aws-sdk/util-format-url": "^3.972.54"
+  },
+  "description": "Joshua Proof Vault + Claim Rescue Evidence Locker \u2014 one file store on Shelby's S3-compatible beta. Built by Joshua.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "license": "MIT",
+  "name": "shelby-proof-vault",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
