@@ -7,6 +7,7 @@
 // Secrets live in server env only and are never returned by any route.
 
 import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -91,6 +92,7 @@ export function createApp(env = process.env, store = makeStore(env)) {
         const f = await store.get(key);
         if (!f) return fail(res, 404, "not found");
         res.writeHead(200, { "content-type": f.contentType || "application/octet-stream",
+          "content-security-policy": "sandbox", "x-content-type-options": "nosniff",
           "cache-control": "private, no-store", "referrer-policy": "no-referrer",
           ...(q.get("download") === "1"
             ? { "content-disposition": `attachment; filename="${key.split("/").pop()}"` } : {}) });
@@ -106,7 +108,8 @@ export function createApp(env = process.env, store = makeStore(env)) {
         const items = files.map((f) =>
           `<li>${maskAddress(f.key)} — ${f.size} bytes</li>`).join("");
         res.writeHead(200, { "content-type": "text/html; charset=utf-8",
-          "cache-control": "private, no-store", "referrer-policy": "no-referrer" });
+          "cache-control": "private, no-store", "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'", "x-content-type-options": "nosniff" });
         return res.end(`<!doctype html><title>Demo folder share</title>` +
           `<p><strong>DEMO folder share</strong> (in-memory; on Shelby this is a ` +
           `signed folder link). Folder: ${maskAddress(folder)}</p><ul>${items || "<li>empty</li>"}</ul>`);
@@ -134,8 +137,9 @@ export function createApp(env = process.env, store = makeStore(env)) {
           const findings = String(data.findings ?? "").trim().slice(0, 20000);
           const address = String(data.address ?? "").trim().slice(0, 80);
           if (!title || !findings) return fail(res, 400, "title and findings required");
-          const stamp = new Date().toISOString().slice(0, 10);
-          const filename = sanitizeFilename(`${stamp}-${slugify(title)}.md`);
+          const now = new Date().toISOString();
+        const suffix = `${now.slice(11, 19).replace(/:/g, "")}-${randomBytes(3).toString("hex")}`;
+          const filename = sanitizeFilename(`${now.slice(0, 10)}-${slugify(title)}-${suffix}.md`);
           const key = `${CLAIM_PREFIX}${filename}`;
           const md = [
             `# Claim Rescue scan report — ${title}`, "",
